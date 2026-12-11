@@ -1,5 +1,7 @@
 import random
 import math
+import queue
+import heapq
 
 class Player:
 
@@ -30,11 +32,12 @@ def setUp():
     for i in range(12):
         for j in range(12):
             if i != j:
-                if j == 12:
+                if j == 11:
                     matrix[i][j] = round(playerArray[i].sfr * math.dist((playerArray[i].x, playerArray[i].y), (playerArray[j].x, playerArray[j].y)), 2)
                 else: 
                     matrix[i][j] = round(playerArray[i].pfr * math.dist((playerArray[i].x, playerArray[i].y), (playerArray[j].x, playerArray[j].y)), 2)
 
+    return matrix
 
 def formation_4231():
     player_GK = Player(0, 0, 34, 15, 1)
@@ -51,5 +54,48 @@ def formation_4231():
 
     return [player_GK, player_LB, player_RB, player_CBL, player_ACM, player_CBR, player_DCML, player_DCMR, player_LWB, player_CF, player_RWB]
 
-def Dijkstra(graph, start):
+def Dijkstra_ShortestPath(matrix, start, target = 11):
     n = 12
+
+    failrates = [math.inf] * n
+
+    previous_Nodes = [None] * n
+
+    failrates[start] = 0
+    currentNode = start
+
+    min_heap = []
+
+    heapq.heappush(min_heap, (0, currentNode))
+
+    while (len(min_heap) != 0):
+        currentFailRate, currentNode = heapq.heappop(min_heap)
+
+        if currentNode == target:
+            break
+
+        if currentFailRate > failrates[currentNode]:
+            continue
+
+        for j in range(len(matrix[currentNode])):
+            neighbor, failrate = j, matrix[currentNode][j]
+
+            failrate = currentFailRate + failrate
+
+            if failrate < failrates[j]:
+                failrates[j] = failrate
+                previous_Nodes[j] = currentNode
+                heapq.heappush(min_heap, (failrate, neighbor))
+
+    path = []
+    curr = target
+    while curr != None:
+        path.append(curr)
+        curr = previous_Nodes[curr]
+
+    path.reverse()
+
+    return round(failrates[target], 1), path
+
+print(Dijkstra_ShortestPath(setUp(), 0))
+
