@@ -2,6 +2,7 @@ import random
 import math
 import queue
 import heapq
+import tkinter as tk
 
 class Player:
 
@@ -23,27 +24,41 @@ def setUpMatrix(playerArray):
             player.sfr = random.uniform(0.4, 0.6)
         else:
             player.sfr = random.uniform(0.9, 1)
-        player.cfr = random.uniform(0.02, 0.1)
+        player.cfr = 0
 
-    opposite_GK = Player(1000, 1000, 1000, 34, 100, 'Goal')
+    opposite_GK = Player(math.inf, math.inf, math.inf, 34, 100, 'Goal')
     playerArray.append(opposite_GK)
 
     Op_GK_successRate = random.uniform(0.3, 0.7)
 
     # Discount fail rate by distance between players
-    matrix = [[1000 for _ in range(12)] for _ in range(12)]
+    matrix = [[math.inf for _ in range(12)] for _ in range(12)]
+    # for i in range(12):
+    #     for j in range(12):
+    #         if i != j:
+    #             dist = math.dist((playerArray[i].x, playerArray[i].y), (playerArray[j].x, playerArray[j].y))
+    #             dist_factor = math.exp(-0.01 * dist)
+    #             if j == 11:
+    #                 success_prob = round((1 - playerArray[i].sfr) * dist_factor * (1 - Op_GK_successRate), 2)
+    #             else: 
+    #                 success_prob = round((1 - playerArray[i].pfr) * dist_factor * (1 - playerArray[j].cfr), 2)
+
+    #             success_prob = max(success_prob, 1e-6)
+    #             matrix[i][j] = -math.log(success_prob)
+ 
+    # return matrix
+
+    matrix = [[math.inf for _ in range(12)] for _ in range(12)]
     for i in range(12):
         for j in range(12):
             if i != j:
                 dist = math.dist((playerArray[i].x, playerArray[i].y), (playerArray[j].x, playerArray[j].y))
-                dist_factor = math.exp(-0.01 * dist)
                 if j == 11:
-                    success_prob = round((1 - playerArray[i].sfr) * dist_factor * (1 - Op_GK_successRate), 2)
+                    fail_prob = round(playerArray[i].sfr * (dist)**2, 2)
                 else: 
-                    success_prob = round((1 - playerArray[i].pfr) * dist_factor * (1 - playerArray[j].cfr), 2)
+                    fail_prob = round(playerArray[i].pfr * (dist)**2, 2)
 
-                success_prob = max(success_prob, 1e-6)
-                matrix[i][j] = -math.log(success_prob)
+                matrix[i][j] = fail_prob
  
     return matrix
 
@@ -96,6 +111,7 @@ def Dijkstra_ShortestPath(matrix, start, target = 11):
                 heapq.heappush(min_heap, (failrate, neighbor))
 
     path = []
+    pathLength = 0
     curr = target
     while curr != None:
         path.append(curr)
@@ -103,22 +119,61 @@ def Dijkstra_ShortestPath(matrix, start, target = 11):
 
     path.reverse()
 
-    total_success_rate = math.exp(-failrates[target])
-    total_fail_rate = round((1 - total_success_rate) * 100, 1)
+    return path
 
-    return f"{total_fail_rate}%", path
+def draw_formation(players):
+    # We need to scale up because the canvas would be way too small
+    scale = 6  
+    # So the goalie and outside players aren't cut off   
+    ExtraSpace = 15  
 
+    width = 68 * scale + 2 * ExtraSpace
+    height = 100 * scale + 2 * ExtraSpace
+
+    root = tk.Tk()
+    root.title("Formation_4231")
+    canvas = tk.Canvas(root, width=width, height=height, bg="green")
+    canvas.pack()
+
+    #All the lines:
+
+    for p in players:
+        x = p.x * scale + ExtraSpace
+        # We need to flip all the points because tinker's top is 0
+        y = (100 - p.y) * scale + ExtraSpace  
+        canvas.create_oval(x - 10, y - 10, x + 10, y + 10, fill="blue")
+        canvas.create_text(x, y, text=p.number, fill="white")
+
+    x = 34 * scale + ExtraSpace
+    y = (100 - 100) * scale + ExtraSpace  
+    canvas.create_oval(x - 10, y - 10, x + 10, y + 10, fill="blue")
+    canvas.create_text(x, y, text="GK", fill="white")
+
+    # Needs to manually update or else just shows up as white?
+    root.update()
+    root.geometry(f"{width}x{height}")  
+    root.mainloop()
+
+    return root, canvas
 
 
 def run():
-
     playerArray = formation_4231()
+    root, canvas = draw_formation(playerArray)
     matrix = setUpMatrix(playerArray)
-    failrate, path = Dijkstra_ShortestPath(matrix, random.randint(0, 4))
+    path = Dijkstra_ShortestPath(matrix, random.randint(0, 4))
+
+    pathLength = 0
+    for j in range(len(path)):
+        pathLength += math.dist((playerArray[j].x, playerArray[j].y), (playerArray[j+1].x, playerArray[j+1].y))
+
+    print(round(pathLength,1), path)
+
+    for m in range(len(path)-1):
+        canvas.create_line(playerArray[m].x, playerArray[m].y, playerArray[m+1].x, playerArray[m+1].y)
+
+    root.mainloop()
+
 
     for i in range(len(path)):
         path[i] = playerArray[path[i]].number
-
-    return failrate, path
-
-print(run())
