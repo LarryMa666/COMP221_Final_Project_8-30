@@ -152,7 +152,6 @@ def draw_formation(players):
     # Needs to manually update or else just shows up as white?
     root.update()
     root.geometry(f"{width}x{height}")  
-    root.mainloop()
 
     return root, canvas
 
@@ -164,16 +163,25 @@ def run():
     path = Dijkstra_ShortestPath(matrix, random.randint(0, 4))
 
     pathLength = 0
-    for j in range(len(path)):
-        pathLength += math.dist((playerArray[j].x, playerArray[j].y), (playerArray[j+1].x, playerArray[j+1].y))
+    for j in range(len(path)-1):
+        p1 = playerArray[path[j]]
+        p2 = playerArray[path[j+1]]
+        pathLength += math.dist((p1.x, p1.y), (p2.x, p2.y))
 
-    print(round(pathLength,1), path)
 
     for m in range(len(path)-1):
-        canvas.create_line(playerArray[m].x, playerArray[m].y, playerArray[m+1].x, playerArray[m+1].y)
-
-    root.mainloop()
-
+        p1 = playerArray[path[m]]
+        p2 = playerArray[path[m+1]]
+        canvas.create_line(p1.x*6 + 15, (100 - p1.y)*6 + 15,
+                           p2.x*6 + 15, (100 - p2.y)*6 + 15,
+                           fill="red", width=3)
 
     for i in range(len(path)):
         path[i] = playerArray[path[i]].number
+
+    print(round(pathLength,1), path)
+
+    canvas.pack()
+    root.mainloop()
+
+run()
