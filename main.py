@@ -1,6 +1,5 @@
 import random
 import math
-import queue
 import heapq
 import tkinter as tk
 
@@ -32,21 +31,6 @@ def setUpMatrix(playerArray):
     Op_GK_successRate = random.uniform(0.3, 0.7)
 
     # Discount fail rate by distance between players
-    matrix = [[math.inf for _ in range(12)] for _ in range(12)]
-    # for i in range(12):
-    #     for j in range(12):
-    #         if i != j:
-    #             dist = math.dist((playerArray[i].x, playerArray[i].y), (playerArray[j].x, playerArray[j].y))
-    #             dist_factor = math.exp(-0.01 * dist)
-    #             if j == 11:
-    #                 success_prob = round((1 - playerArray[i].sfr) * dist_factor * (1 - Op_GK_successRate), 2)
-    #             else: 
-    #                 success_prob = round((1 - playerArray[i].pfr) * dist_factor * (1 - playerArray[j].cfr), 2)
-
-    #             success_prob = max(success_prob, 1e-6)
-    #             matrix[i][j] = -math.log(success_prob)
- 
-    # return matrix
 
     matrix = [[math.inf for _ in range(12)] for _ in range(12)]
     for i in range(12):
